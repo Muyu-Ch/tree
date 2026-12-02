@@ -3,7 +3,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-void tree(const char *path){
+void tree(const char *path,int depth){
   DIR* dir = opendir(path);
 
   if (dir == NULL) {
@@ -17,6 +17,9 @@ void tree(const char *path){
         strcmp(entry->d_name, "..") == 0) {
       continue;
     }
+    for (int i = 0; i < depth; i++) {
+      printf(" ");  
+    }
     if (entry->d_type == DT_DIR){
       printf("[DIR] %s\n", entry->d_name);
 
@@ -25,7 +28,7 @@ void tree(const char *path){
       snprintf(subpath, sizeof(subpath), "%s/%s",
              path, entry->d_name);
 
-      tree(subpath);
+      tree(subpath,depth+1);
     } else {
       printf("[FILE] %s\n", entry->d_name);
     }
@@ -36,7 +39,7 @@ void tree(const char *path){
 }
 
 int main(void) {
-    tree("..");
+    tree(".",0);
 
     return 0;
 }
