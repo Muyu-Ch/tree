@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <dirent.h>
 #include <string.h>
-#include <sys/stat.h>
 
 void tree(const char *path,int depth){
   DIR* dir = opendir(path);
@@ -13,8 +12,7 @@ void tree(const char *path,int depth){
   struct dirent *entry;
 
   while ((entry = readdir(dir)) != NULL) {
-    if (strcmp(entry->d_name, ".") == 0 ||
-        strcmp(entry->d_name, "..") == 0) {
+    if (entry->d_name[0]=='.') {
       continue;
     }
     for (int i = 0; i < depth; i++) {
@@ -39,7 +37,7 @@ void tree(const char *path,int depth){
 }
 
 int main(void) {
-    tree(".",0);
+    tree("../project/code",0);
 
     return 0;
 }
