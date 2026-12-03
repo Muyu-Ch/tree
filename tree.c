@@ -2,6 +2,11 @@
 #include <dirent.h>
 #include <string.h>
 
+#define BLUE   "\033[1;34m"
+#define GREEN  "\033[1;32m"
+#define CYAN   "\033[1;36m"
+#define RESET  "\033[0m"
+
 void tree(const char *path,int depth){
   DIR* dir = opendir(path);
 
@@ -22,7 +27,7 @@ void tree(const char *path,int depth){
       printf("|--");
     }
     if (entry->d_type == DT_DIR){
-      printf("%s\n", entry->d_name);
+      printf(BLUE "%s" RESET "\n", entry->d_name);
 
       char subpath[4096];
 
@@ -60,7 +65,7 @@ void tree_a(const char *path,int depth){
       printf("|--");
     }
     if (entry->d_type == DT_DIR){
-      printf("%s\n", entry->d_name);
+      printf(BLUE "%s" RESET "\n", entry->d_name);
 
       char subpath[4096];
 
@@ -99,7 +104,7 @@ void tree_aa(const char *path,int depth){
       printf("|--");
     }
     if (entry->d_type == DT_DIR){
-      printf("%s\n", entry->d_name);
+      printf(BLUE "%s" RESET "\n", entry->d_name);
 
       char subpath[4096];
 
@@ -127,9 +132,13 @@ int main(int argc, char *argv[]) {
       tree_aa(argv[1],0);
     }
   } 
-  else {
+  else if(argc==2) {
     printf("%s\n",argv[1]);
     tree(argv[1], 0);          
+  }
+  else{
+    printf("%s\n",".");
+    tree(".", 0); 
   }
   return 0;
 }
