@@ -16,19 +16,19 @@ void tree(const char *path,int depth){
       continue;
     }
     for (int i = 0; i < depth; i++) {
-      printf(" ");  
+      printf("--");  
     }
     if (entry->d_type == DT_DIR){
-      printf("[DIR] %s\n", entry->d_name);
+      printf("%s\n", entry->d_name);
 
       char subpath[4096];
 
       snprintf(subpath, sizeof(subpath), "%s/%s",
              path, entry->d_name);
-
+      
       tree(subpath,depth+1);
     } else {
-      printf("[FILE] %s\n", entry->d_name);
+      printf("%s\n", entry->d_name);
     }
   }
 
@@ -36,8 +36,11 @@ void tree(const char *path,int depth){
   return;
 }
 
-int main(void) {
-    tree("../project/code",0);
-
-    return 0;
+int main(int argc, char *argv[]) {
+  if (argc > 1) {
+    tree(argv[1], 0);
+  } else {
+    tree(".", 0);
+  }
+  return 0;
 }
