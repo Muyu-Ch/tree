@@ -2,6 +2,7 @@
 #include <dirent.h>
 #include <string.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #define BLUE   "\033[1;34m"
 #define GREEN  "\033[1;32m"
@@ -128,10 +129,12 @@ void tree(const char *path,Node* father,TreeMode mode){
 }
 
 void draw(Node* root,const char* prefix,int is_last){
-  printf("%s%s%s\n",
+  printf("%s%s%s%s%s\n",
     prefix,
     is_last ? LAST : BRANCH,
-    root->name);
+    root->is_dir ? BLUE : "",
+    root->name,
+    RESET);
 
   const char *extension = is_last ? SPACE : PIPE;
 
@@ -159,10 +162,10 @@ free(nexttext);
 }
 
 void draw_tree(Node* root){
-  printf("%s\n",root->name);
+  printf(BLUE "%s" RESET "\n", root->name);
 
-  char* begin=malloc(strlen(root->name)/2);
-  for(int i=0;i<strlen(root->name)/2;i++){
+  char* begin=malloc(sizeof(char)*2);
+  for(int i=0;i<2;i++){
     begin[i]=' ';
   }
 
@@ -191,7 +194,19 @@ void free_tree(Node *root) {
 }
 
 int main(int argc, char *argv[]) {
-  const char *path = argc > 1 ? argv[1] : ".";
+  char cwd[4096];
+  const char *path;
+
+  if (argc > 1) {
+    path = argv[1];
+  } else {
+    if (getcwd(cwd, sizeof(cwd)) == NULL) {
+      perror("getcwd");
+      return EXIT_FAILURE;
+    }
+
+    path = cwd;
+  }
   Node *root = new_node(path, 1);
 
   if (root == NULL) {
@@ -213,7 +228,7 @@ int main(int argc, char *argv[]) {
   }
 
   else{
-    tree(".", root,NORMAL); 
+    tree(path, root,NORMAL); 
   }
 
   draw_tree(root);
