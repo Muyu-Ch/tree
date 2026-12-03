@@ -127,7 +127,7 @@ void tree(const char *path,Node* father,TreeMode mode){
   closedir(dir);
 }
 
-void draw_tree(Node* root,const char* prefix,int is_last){
+void draw(Node* root,const char* prefix,int is_last){
   printf("%s%s%s\n",
     prefix,
     is_last ? LAST : BRANCH,
@@ -147,7 +147,7 @@ strcpy(nexttext, prefix);
 strcat(nexttext, extension);
 
 for (int i = 0; i < root->child_count; i++) {
-  draw_tree(
+  draw(
     root->children[i],
     nexttext,
     i == root->child_count - 1
@@ -155,6 +155,24 @@ for (int i = 0; i < root->child_count; i++) {
 }
 
 free(nexttext);
+  return;
+}
+
+void draw_tree(Node* root){
+  printf("%s\n",root->name);
+
+  char* begin=malloc(strlen(root->name)/2);
+  for(int i=0;i<strlen(root->name)/2;i++){
+    begin[i]=' ';
+  }
+
+  if(root->child_count==0){
+    return;
+  }
+  for(int i=0;i<root->child_count-1;i++){
+    draw(root->children[i],begin,0);
+  }
+  draw(root->children[root->child_count-1],begin,1);
   return;
 }
 
@@ -198,8 +216,7 @@ int main(int argc, char *argv[]) {
     tree(".", root,NORMAL); 
   }
 
-  char* begin = "   ";
-  draw_tree(root,begin,0);
+  draw_tree(root);
   free_tree(root);
   return 0;
 }
