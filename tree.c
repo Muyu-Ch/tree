@@ -1,11 +1,17 @@
 #include <stdio.h>
 #include <dirent.h>
 #include <string.h>
+#include <stdlib.h>
 
 #define BLUE   "\033[1;34m"
 #define GREEN  "\033[1;32m"
 #define CYAN   "\033[1;36m"
 #define RESET  "\033[0m"
+
+#define BRANCH "├─ "
+#define LAST   "└─ "
+#define PIPE   "│  "
+#define SPACE  "   "
 
 typedef enum {
     NORMAL,
@@ -13,7 +19,65 @@ typedef enum {
     RECURSE_HIDDEN
 } TreeMode;
 
-void tree(const char *path,int depth,TreeMode mode){
+typedef struct Node {
+    char *name;
+    int is_dir;
+    struct Node **children;
+    int child_count;
+    int capacity;
+} Node;
+
+Node *new_node(const char *name, int is_dir) {
+    Node *node = malloc(sizeof(Node));
+
+    if (node == NULL) {
+        return NULL;
+    }
+
+    node->name = strdup(name);
+
+    if (node->name == NULL) {
+        free(node);
+        return NULL;
+    }
+
+    node->is_dir = is_dir;
+    node->children = NULL;
+    node->child_count = 0;
+    node->capacity=0;
+    return node;
+}
+
+int add_child(Node *father, Node *child) {
+    if (father == NULL || child == NULL || !father->is_dir) {
+        return 0;
+    }
+
+    if(father->capacity==father->child_count){
+      int new_capacity = father->capacity == 0
+                         ? 1
+                         : father->capacity * 2;
+
+      Node **tmp = realloc(
+        father->children,
+        new_capacity* sizeof(Node *)
+      );
+
+      if (tmp == NULL) {
+        return 0;
+      }
+
+      father->capacity=new_capacity;
+      father->children = tmp;
+    }  
+
+    father->children[father->child_count] = child;
+    father->child_count++;
+
+    return 1;
+}
+
+void tree(const char *path,Node* father,TreeMode mode){
   DIR* dir = opendir(path);
 
   if (dir == NULL) {
@@ -24,7 +88,7 @@ void tree(const char *path,int depth,TreeMode mode){
 
   while ((entry = readdir(dir)) != NULL) {
     if (strcmp(entry->d_name, ".") == 0 ||
-        strcmp(entry->d_name, "..") == 0) {
+      strcmp(entry->d_name, "..") == 0) {
       continue;
     }
         
@@ -32,56 +96,110 @@ void tree(const char *path,int depth,TreeMode mode){
       continue;
     }
 
-    if(depth>0){
-      for (int i = 0; i < depth-1; i++) {
-        printf("   ");
-      }
-      printf("|--");
-    }
-    if (entry->d_type == DT_DIR){
-      printf(BLUE "%s" RESET "\n", entry->d_name);
+    Node* newnode = new_node(
+      entry->d_name,
+      entry->d_type==DT_DIR
+    );
 
+    if (newnode == NULL) {
+      fprintf(stderr, "Failed to allocate node\n");
+      break;
+    }
+
+    if(!add_child(father,newnode)){
+      free(newnode->name);
+      free(newnode);
+      continue;
+    }
+
+    if (entry->d_type == DT_DIR){  
       char subpath[4096];
 
       snprintf(subpath, sizeof(subpath), "%s/%s",
-             path, entry->d_name);
-      if(mode==SHOW_HIDDEN){
-        tree(subpath,depth+1,SHOW_HIDDEN);
-      }
-      if(mode==NORMAL){
-        tree(subpath,depth+1,NORMAL);
-      }
-      if(mode==RECURSE_HIDDEN && entry->d_name[0]!='.'){
-        tree(subpath,depth+1,RECURSE_HIDDEN);
-      }
-      
-    } else {
-      printf("%s\n", entry->d_name);
-    }
+        path, entry->d_name);
+
+      if (newnode->name[0] != '.' ||
+        mode == RECURSE_HIDDEN) {
+        tree(subpath, newnode, mode);
+      }  
+    } 
+  }
+  closedir(dir);
+}
+
+void draw_tree(Node* root,const char* prefix,int is_last){
+  printf("%s%s%s\n",
+    prefix,
+    is_last ? LAST : BRANCH,
+    root->name);
+
+  const char *extension = is_last ? SPACE : PIPE;
+
+  char *nexttext = malloc(
+    strlen(prefix) + strlen(extension) + 1
+  );
+
+  if (nexttext == NULL) {
+    return;
   }
 
-  closedir(dir);
+strcpy(nexttext, prefix);
+strcat(nexttext, extension);
+
+for (int i = 0; i < root->child_count; i++) {
+  draw_tree(
+    root->children[i],
+    nexttext,
+    i == root->child_count - 1
+  );
+}
+
+free(nexttext);
   return;
 }
 
+void free_tree(Node *root) {
+    if (root == NULL) {
+        return;
+    }
+
+    for (int i = 0; i < root->child_count; i++) {
+        free_tree(root->children[i]);
+    }
+
+    free(root->children);
+    free(root->name);
+    free(root);
+}
+
 int main(int argc, char *argv[]) {
+  const char *path = argc > 1 ? argv[1] : ".";
+  Node *root = new_node(path, 1);
+
+  if (root == NULL) {
+    return EXIT_FAILURE;
+  }
+
   if (argc == 3) {
     if (strcmp(argv[2],"-a") == 0){
-      printf("%s\n",argv[1]);
-      tree(argv[1],0,RECURSE_HIDDEN);
+      tree(argv[1],root,SHOW_HIDDEN);
     }
+
     if (strcmp(argv[2],"-aa")==0){
-      printf("%s\n",argv[1]);
-      tree(argv[1],0,SHOW_HIDDEN);
+      tree(argv[1],root,RECURSE_HIDDEN);
     }
   } 
+
   else if(argc==2) {
-    printf("%s\n",argv[1]);
-    tree(argv[1], 0,NORMAL);          
+    tree(argv[1],root,NORMAL);          
   }
+
   else{
-    printf("%s\n",".");
-    tree(".", 0,NORMAL); 
+    tree(".", root,NORMAL); 
   }
+
+  char* begin = "   ";
+  draw_tree(root,begin,0);
+  free_tree(root);
   return 0;
 }
