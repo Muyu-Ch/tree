@@ -15,8 +15,11 @@ void tree(const char *path,int depth){
     if (entry->d_name[0]=='.') {
       continue;
     }
-    for (int i = 0; i < depth; i++) {
-      printf("--");  
+    if(depth>0){
+      for (int i = 0; i < depth-1; i++) {
+        printf("   ");
+      }
+      printf("|--");
     }
     if (entry->d_type == DT_DIR){
       printf("%s\n", entry->d_name);
@@ -50,8 +53,11 @@ void tree_a(const char *path,int depth){
         strcmp(entry->d_name, "..") == 0) {
       continue;
     }
-    for (int i = 0; i < depth; i++) {
-      printf("--");  
+    if(depth>0){
+      for (int i = 0; i < depth-1; i++) {
+        printf("   ");
+      }
+      printf("|--");
     }
     if (entry->d_type == DT_DIR){
       printf("%s\n", entry->d_name);
@@ -86,8 +92,11 @@ void tree_aa(const char *path,int depth){
         strcmp(entry->d_name, "..") == 0) {
       continue;
     }
-    for (int i = 0; i < depth; i++) {
-      printf("--");  
+    if(depth>0){
+      for (int i = 0; i < depth-1; i++) {
+        printf("   ");
+      }
+      printf("|--");
     }
     if (entry->d_type == DT_DIR){
       printf("%s\n", entry->d_name);
@@ -110,14 +119,17 @@ void tree_aa(const char *path,int depth){
 int main(int argc, char *argv[]) {
   if (argc == 3) {
     if (strcmp(argv[2],"-a") == 0){
+      printf("%s\n",argv[1]);
       tree_a(argv[1],0);
     }
     if (strcmp(argv[2],"-aa")==0){
+      printf("%s\n",argv[1]);
       tree_aa(argv[1],0);
     }
   } 
   else {
-    tree(argv[1], 0);
+    printf("%s\n",argv[1]);
+    tree(argv[1], 0);          
   }
   return 0;
 }
