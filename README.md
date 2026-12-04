@@ -16,8 +16,10 @@ just for learning
   ├─ pandas.zip
   └─ helloworld.c
 
-just like this 
+just like this
+
 tree -a:show hidden
+
 tree -aa:show hidden files
 
 cooprate with chatGPT
